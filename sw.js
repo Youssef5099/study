@@ -1,11 +1,26 @@
-// sw.js — ضعه بجانب index.html في نفس المجلد (يلزم https)
-self.addEventListener("install",function(){self.skipWaiting()});
-self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())});
-self.addEventListener("push",function(e){
-  var d={};try{d=e.data.json()}catch(x){d={b:e.data?e.data.text():""}}
-  e.waitUntil(self.registration.showNotification(d.t||"غرفة المذاكرة",{body:d.b||"",tag:d.tag||"sr",renotify:true,vibrate:[200,100,200],dir:"rtl",lang:"ar"}))});
-self.addEventListener("notificationclick",function(e){
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(function(l){
-    for(var i=0;i<l.length;i++){if("focus" in l[i])return l[i].focus()}
-    return self.clients.openWindow("./")}))});
+const CACHE_NAME = 'study-v3'; // زوّد الرقم مع كل تحديث
+
+self.addEventListener('install', () => self.skipWaiting());
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  if (!e.request.url.startsWith(self.location.origin)) return; // سيب Firebase وأي موقع تاني
+
+  e.respondWith(
+    fetch(e.request)
+      .then(res => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
+  );
+});
