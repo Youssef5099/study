@@ -1112,5 +1112,430 @@ renderTimer();
 if(ADMIN){me={id:"__admin",n:"المدير",e:"👑"};boot()}else if(me&&me.r)boot();
 })();
 </script>
+  <style>
+/* ===== استراحة الصلاة — الأنماط ===== */
+.srp-sec{font-family:Cairo,Tahoma,sans-serif}
+.srp-row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.srp-sel{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;color:inherit;font:inherit;font-size:.9rem}
+body.dark .srp-sel{background:#223529;color:var(--ink)}
+.srp-mini{border:1px solid var(--line);background:none;color:inherit;border-radius:10px;padding:6px 10px;font:inherit;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.srp-next{font-size:.92rem;color:var(--mut);margin:6px 0 2px}
+.srp-next b{color:var(--g)}
+.srp-times{font-size:.76rem;color:var(--mut);line-height:2;margin-top:2px}
+.srp-times i{font-style:normal;color:var(--ink);font-weight:600}
+.srp-times u{text-decoration:none;background:var(--g2);color:var(--g);border-radius:8px;padding:1px 6px;font-weight:700}
+.srp-opt{display:flex;align-items:center;gap:6px;font-size:.85rem;margin:8px 0 2px;cursor:pointer}
+.srp-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.72rem;color:var(--mut);margin-top:8px}
+
+.srp-ov{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,60,93,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.srp-box{width:100%;max-width:330px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:26px;padding:24px 20px 18px;text-align:center;font-family:Cairo,Tahoma,sans-serif;box-shadow:0 22px 60px #00000055;animation:srpIn .45s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes srpIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.srp-moon{font-size:2.9rem;line-height:1;display:inline-flex;width:86px;height:86px;border-radius:50%;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#f6e7c1,#e3c583);box-shadow:0 8px 26px #c79a4655;animation:srpGlow 3.4s ease-in-out infinite}
+@keyframes srpGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.srp-title{margin:14px 0 2px;font-size:1.12rem;font-weight:800;color:var(--g);line-height:1.5}
+.srp-sub{margin:0;font-size:.92rem;color:var(--mut)}
+.srp-cd{margin:10px auto 0;font-size:2.1rem;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:1px;color:var(--ink)}
+.srp-note{margin:6px 0 0;font-size:.8rem;color:var(--mut);line-height:1.7}
+.srp-btns{display:flex;gap:8px;margin-top:16px}
+.srp-b{flex:1;border:1px solid var(--line);background:none;color:inherit;border-radius:14px;padding:10px 6px;font:inherit;font-size:.92rem;cursor:pointer}
+.srp-b-main{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+body.dark .srp-b-main{color:#0e1a13}
+
+.srp-pill{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:45;background:var(--ink);color:var(--bg);border-radius:99px;padding:7px 16px;font-family:Cairo,Tahoma,sans-serif;font-size:.82rem;font-weight:600;box-shadow:0 6px 20px #0004;cursor:pointer;direction:rtl}
+.srp-hide{display:none!important}
+@media(prefers-reduced-motion:reduce){.srp-box,.srp-moon{animation:none!important}}
+</style>
+
+<script>
+/* ===== استراحة الصلاة: الكود ===== */
+(function(){
+"use strict";
+if(window.__srPrayer)return;
+window.__srPrayer=1;
+
+/* ---------- إعدادات تقدر تغيرها ---------- */
+var CFG={
+  minBreak:15,     /* دقائق استراحة الصلاة العادية */
+  jumuahBreak:25,  /* دقائق استراحة صلاة الجمعة */
+  maxPause:25,     /* أقصى مدة يوقف فيها المؤقت (الموقع بينهي الجلسة الموقوفة بعد 30 دقيقة) */
+  api:"https://api.aladhan.com/v1/calendar/"
+};
+
+var CITIES=[
+  {id:"eg-cairo",ar:"القاهرة",lat:30.0444,lon:31.2357,method:5,cc:"eg"},
+  {id:"eg-giza",ar:"الجيزة",lat:29.9871,lon:31.2118,method:5,cc:"eg"},
+  {id:"eg-alex",ar:"الإسكندرية",lat:31.1992,lon:29.8952,method:5,cc:"eg"},
+  {id:"eg-mansoura",ar:"المنصورة",lat:31.053,lon:31.4005,method:5,cc:"eg"},
+  {id:"eg-tanta",ar:"طنطا",lat:30.7834,lon:30.9983,method:5,cc:"eg"},
+  {id:"eg-zagazig",ar:"الزقازيق",lat:30.5853,lon:31.5035,method:5,cc:"eg"},
+  {id:"eg-banha",ar:"بنها",lat:30.4625,lon:31.1841,method:5,cc:"eg"},
+  {id:"eg-shibin",ar:"شبين الكوم",lat:30.5545,lon:31.0098,method:5,cc:"eg"},
+  {id:"eg-kafrelsheikh",ar:"كفر الشيخ",lat:31.1089,lon:30.9427,method:5,cc:"eg"},
+  {id:"eg-damanhur",ar:"دمنهور",lat:31.0375,lon:30.4711,method:5,cc:"eg"},
+  {id:"eg-damietta",ar:"دمياط",lat:31.4167,lon:31.8214,method:5,cc:"eg"},
+  {id:"eg-portsaid",ar:"بورسعيد",lat:31.2632,lon:32.3055,method:5,cc:"eg"},
+  {id:"eg-ismailia",ar:"الإسماعيلية",lat:30.6044,lon:32.2771,method:5,cc:"eg"},
+  {id:"eg-suez",ar:"السويس",lat:29.9745,lon:32.5371,method:5,cc:"eg"},
+  {id:"eg-arish",ar:"العريش",lat:31.1236,lon:33.7984,method:5,cc:"eg"},
+  {id:"eg-sharm",ar:"شرم الشيخ",lat:27.8644,lon:34.2954,method:5,cc:"eg"},
+  {id:"eg-hurghada",ar:"الغردقة",lat:27.2226,lon:33.8307,method:5,cc:"eg"},
+  {id:"eg-fayoum",ar:"الفيوم",lat:29.3074,lon:30.84,method:5,cc:"eg"},
+  {id:"eg-benisuef",ar:"بني سويف",lat:29.073,lon:31.0983,method:5,cc:"eg"},
+  {id:"eg-minya",ar:"المنيا",lat:28.0893,lon:30.7571,method:5,cc:"eg"},
+  {id:"eg-asyut",ar:"أسيوط",lat:27.1833,lon:31.1854,method:5,cc:"eg"},
+  {id:"eg-sohag",ar:"سوهاج",lat:26.5477,lon:31.6993,method:5,cc:"eg"},
+  {id:"eg-qena",ar:"قنا",lat:26.1593,lon:32.7163,method:5,cc:"eg"},
+  {id:"eg-luxor",ar:"الأقصر",lat:25.7021,lon:32.6472,method:5,cc:"eg"},
+  {id:"eg-aswan",ar:"أسوان",lat:24.0911,lon:32.8973,method:5,cc:"eg"},
+  {id:"eg-matruh",ar:"مرسى مطروح",lat:31.3529,lon:27.2395,method:5,cc:"eg"},
+  {id:"eg-kharga",ar:"الخارجة",lat:25.4523,lon:30.5416,method:5,cc:"eg"},
+  {id:"sa-riyadh",ar:"الرياض",lat:24.6389,lon:46.716,method:4,cc:"sa"},
+  {id:"sa-jeddah",ar:"جدة",lat:21.5504,lon:39.1742,method:4,cc:"sa"},
+  {id:"sa-dammam",ar:"الدمام",lat:26.4368,lon:50.104,method:4,cc:"sa"},
+  {id:"ae-dubai",ar:"دبي",lat:25.2647,lon:55.2924,method:16,cc:"ae"},
+  {id:"ae-abudhabi",ar:"أبوظبي",lat:24.4538,lon:54.3774,method:16,cc:"ae"},
+  {id:"qa-doha",ar:"الدوحة",lat:25.2856,lon:51.5264,method:10,cc:"qa"},
+  {id:"kw-kuwait",ar:"الكويت",lat:29.3797,lon:47.9734,method:9,cc:"kw"},
+  {id:"bh-manama",ar:"المنامة",lat:26.2235,lon:50.5822,method:8,cc:"bh"},
+  {id:"om-muscat",ar:"مسقط",lat:23.6124,lon:58.5938,method:8,cc:"om"},
+  {id:"jo-amman",ar:"عمّان",lat:31.9516,lon:35.924,method:23,cc:"jo"},
+  {id:"lb-beirut",ar:"بيروت",lat:33.8959,lon:35.4784,method:3,cc:"lb"},
+  {id:"tr-istanbul",ar:"إستانبول",lat:41.0064,lon:28.9759,method:13,cc:"tr"},
+  {id:"gb-london",ar:"لندن",lat:51.5074,lon:-0.1278,method:15,cc:"gb"}
+];
+
+var K={cache:"sr5p_cache",pick:"sr5p_pick",opt:"sr5p_opt"};
+var S={mode:"city",city:null,coords:null,label:"",method:5,tz:"Africa/Cairo",days:{},fetched:"",offline:false,
+       breakActive:false,breakName:"",breakUntil:0,pausedByMe:false,wasRunning:false,preview:false,doneAt:0};
+var opt={auto:true,chime:true};
+
+function get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function el(id){return document.getElementById(id)}
+
+/* ---------- حساب الوقت في أي توقيت ---------- */
+function tzParts(date,tz){
+  var o={},p=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(date);
+  for(var i=0;i<p.length;i++)o[p[i].type]=p[i].value;
+  if(o.hour==="24")o.hour="00";
+  return o;
+}
+function tzOffsetMs(tz,date){
+  var p=tzParts(date,tz),asUTC=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);
+  return Math.round((asUTC-date.getTime())/60000)*60000;
+}
+function zonedToDate(y,m,d,hh,mm,tz){
+  var guess=Date.UTC(y,m-1,d,hh,mm,0),off=tzOffsetMs(tz,new Date(guess)),t=guess-off,off2=tzOffsetMs(tz,new Date(t));
+  if(off2!==off)t=guess-off2;
+  return new Date(t);
+}
+function dayKeyIn(tz,date){var p=tzParts(date||new Date(),tz);return p.year+"-"+p.month+"-"+p.day}
+function monthInTz(tz,date){var p=tzParts(date||new Date(),tz);return {y:+p.year,m:+p.month}}
+function fmtTime(ts){try{return new Date(ts).toLocaleTimeString("ar-EG",{hour:"numeric",minute:"2-digit",timeZone:S.tz})}catch(e){return ""}}
+function mmss(ms){var s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+
+/* ---------- المدن ---------- */
+function cityById(id){for(var i=0;i<CITIES.length;i++)if(CITIES[i].id===id)return CITIES[i];return null}
+function methodFor(cc){var m={eg:5,sa:4,ae:16,qa:10,kw:9,bh:8,om:8,jo:23,lb:3,tr:13,gb:15};return m[cc]||5}
+function target(){
+  if(S.mode==="geo"&&S.coords)return {lat:S.coords.lat,lon:S.coords.lon,method:S.method||5};
+  var c=S.city||cityById("eg-cairo");
+  return {lat:c.lat,lon:c.lon,method:c.method};
+}
+function dataKey(){
+  return S.mode==="geo"?("geo:"+S.coords.lat.toFixed(2)+","+S.coords.lon.toFixed(2)+":m"+(S.method||5)):("city:"+(S.city?S.city.id:"eg-cairo"));
+}
+function placeName(){if(S.mode==="geo")return S.label||"موقعك الحالي";var c=S.city||cityById("eg-cairo");return c.ar}
+
+/* ---------- مواعيد الصلاة من Aladhan ---------- */
+function hm(s){
+  if(!s)return null;
+  var p=String(s).trim().split(/\s+/)[0].split(":"),h=+p[0],m=+p[1];
+  if(isNaN(h)||isNaN(m))return null;
+  return (h%24)*60+m;
+}
+function fetchMonth(t,ym){
+  var url=CFG.api+ym.y+"/"+ym.m+"?latitude="+t.lat+"&longitude="+t.lon+"&method="+t.method;
+  return fetch(url).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).then(function(j){
+    if(!j||!j.data||!j.data.length)throw new Error("empty");
+    var days={},tz="";
+    j.data.forEach(function(d){
+      var g=d.date&&d.date.gregorian&&d.date.gregorian.date;
+      if(!g)return;
+      var p=g.split("-"),key=p[2]+"-"+p[1]+"-"+p[0],t2=d.timings||{};
+      days[key]={f:hm(t2.Fajr),d:hm(t2.Dhuhr),a:hm(t2.Asr),m:hm(t2.Maghrib),i:hm(t2.Isha)};
+      if(!tz&&d.meta&&d.meta.timezone)tz=d.meta.timezone;
+    });
+    return {days:days,tz:tz};
+  });
+}
+function loadCache(){
+  var c=get(K.cache,null);
+  if(c&&c.days&&c.key===dataKey()){S.days=c.days;S.tz=c.tz||S.tz;S.fetched=c.fetched||""}
+}
+function ensureData(){
+  loadCache();
+  var c=get(K.cache,null),today=dayKeyIn(S.tz,new Date());
+  if(c&&c.days&&c.key===dataKey()&&c.fetched===today&&c.days[today]){renderInfo();checkNow();return}
+  refresh();
+}
+function refresh(){
+  var t=target(),first=monthInTz(S.tz,new Date());
+  fetchMonth(t,first).then(function(res){
+    var tz=res.tz||S.tz,today=dayKeyIn(tz,new Date());
+    if(!res.days[today]){
+      var need=monthInTz(tz,new Date());
+      if(need.y!==first.y||need.m!==first.m){
+        return fetchMonth(t,need).then(function(r2){
+          for(var k in r2.days)res.days[k]=r2.days[k];
+          return {days:res.days,tz:r2.tz||tz};
+        });
+      }
+    }
+    return res;
+  }).then(function(res){
+    S.days=res.days;S.tz=res.tz||S.tz;S.fetched=dayKeyIn(S.tz,new Date());S.offline=false;
+    set(K.cache,{key:dataKey(),tz:S.tz,fetched:S.fetched,days:S.days,ts:Date.now()});
+    renderInfo();checkNow();
+  }).catch(function(){S.offline=true;renderInfo()});
+}
+
+/* ---------- جدول اليوم ---------- */
+function scheduleFor(date){
+  var dk=dayKeyIn(S.tz,date),d=S.days[dk];
+  if(!d)return null;
+  var p=tzParts(date,S.tz),Y=+p.year,M=+p.month,D=+p.day;
+  var fri=new Date(Date.UTC(Y,M-1,D)).getUTCDay()===5;
+  var items=[{k:"f",n:"الفجر",v:d.f},{k:"d",n:fri?"الجمعة":"الظهر",v:d.d},{k:"a",n:"العصر",v:d.a},{k:"m",n:"المغرب",v:d.m},{k:"i",n:"العشاء",v:d.i}];
+  var out=[];
+  items.forEach(function(x){
+    if(x.v==null)return;
+    out.push({key:x.k,name:x.n,at:zonedToDate(Y,M,D,Math.floor(x.v/60),x.v%60,S.tz).getTime(),
+              win:(fri&&x.k==="d"?CFG.jumuahBreak:CFG.minBreak)*60000});
+  });
+  return out;
+}
+function checkNow(){
+  if(S.breakActive)return;
+  var now=Date.now(),sch=scheduleFor(new Date(now));
+  if(!sch)return;
+  for(var i=0;i<sch.length;i++){
+    var p=sch[i];
+    if(p.at<=now&&now<p.at+p.win&&p.at!==S.doneAt){startBreak(p,false);return}
+  }
+}
+
+/* ---------- الاستراحة نفسها ---------- */
+function startBreak(p,preview){
+  var now=Date.now(),win=p.win||CFG.minBreak*60000,until=p.at+win;
+  if(until>now+CFG.maxPause*60000)until=now+CFG.maxPause*60000;
+  if(until<=now)until=now+60000;
+  S.breakActive=true;S.preview=!!preview;S.breakName=p.name;S.breakUntil=until;
+  S.doneAt=p.at;saveOpt();
+  var pz=el("pz");
+  S.wasRunning=!!(pz&&!pz.classList.contains("hide"));
+  S.pausedByMe=false;
+  if(S.wasRunning&&opt.auto&&pz.textContent.indexOf("▶")<0){try{pz.click();S.pausedByMe=true}catch(e){}}
+  showCard();chime();
+}
+function endBreak(){
+  var pz=el("pz");
+  if(S.pausedByMe&&pz&&!pz.classList.contains("hide")&&pz.textContent.indexOf("▶")>=0){
+    try{pz.click();flash("⏱ رجعت الجلسة شغالة")}catch(e){}
+  }else flash("✅ تمام، الغرفة رجعت");
+  S.breakActive=false;S.pausedByMe=false;S.wasRunning=false;S.preview=false;
+  hideCard();renderInfo();
+}
+function chime(){
+  if(!opt.chime)return;
+  try{
+    var AC=window.__srpAC||(window.__srpAC=new(window.AudioContext||window.webkitAudioContext)());
+    if(AC.state==="suspended")AC.resume();
+    var t0=AC.currentTime;
+    [523.25,659.25].forEach(function(f,i){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type="sine";o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t0+i*0.34);
+      g.gain.linearRampToValueAtTime(0.10,t0+i*0.34+0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.34+1.1);
+      o.connect(g).connect(AC.destination);o.start(t0+i*0.34);o.stop(t0+i*0.34+1.2);
+    });
+  }catch(e){}
+}
+
+/* ---------- الشكل ---------- */
+function buildUI(){
+  if(el("srpSec"))return;
+  var host=el("c1");
+  if(!host){setTimeout(buildUI,900);return}
+  var sec=document.createElement("section");
+  sec.className="card srp-sec";sec.id="srpSec";
+  sec.innerHTML='<h2>🕌 استراحة الصلاة</h2>'+
+    '<div class="srp-row"><select id="srpSel" class="srp-sel"></select><button type="button" id="srpGeo" class="srp-mini">📍 موقعي</button></div>'+
+    '<div id="srpNext" class="srp-next">بجيب مواعيد الصلاة…</div>'+
+    '<div id="srpTimes" class="srp-times"></div>'+
+    '<label class="srp-opt"><input type="checkbox" id="srpAuto"> أوقف المؤقت لوحده وقت الصلاة</label>'+
+    '<div class="srp-foot"><span id="srpSrc">المواعيد من Aladhan</span><button type="button" id="srpPrev" class="srp-mini">👁 معاينة</button></div>';
+  host.appendChild(sec);
+  fillSelect();
+  el("srpSel").addEventListener("change",function(){
+    var v=this.value;
+    if(v==="__geo"){askGeo(true);return}
+    S.mode="city";S.coords=null;S.city=cityById(v);S.label="";S.method=S.city.method;S.days={};
+    savePick();renderInfo();refresh();
+  });
+  el("srpGeo").addEventListener("click",function(){askGeo(true)});
+  el("srpAuto").addEventListener("change",function(){opt.auto=this.checked;saveOpt()});
+  el("srpPrev").addEventListener("click",function(){preview()});
+  buildOverlay();
+}
+function fillSelect(){
+  var sel=el("srpSel");
+  if(!sel)return;
+  var eg=[],out=[];
+  CITIES.forEach(function(c){(c.cc==="eg"?eg:out).push(c)});
+  var html='<option value="__geo">📍 موقعي الحالي</option>';
+  html+='<optgroup label="مصر">'+eg.map(function(c){return '<option value="'+c.id+'">'+c.ar+'</option>'}).join("")+'</optgroup>';
+  html+='<optgroup label="بره مصر">'+out.map(function(c){return '<option value="'+c.id+'">'+c.ar+'</option>'}).join("")+'</optgroup>';
+  sel.innerHTML=html;
+}
+function buildOverlay(){
+  if(el("srpOv"))return;
+  var ov=document.createElement("div");
+  ov.id="srpOv";ov.className="srp-ov srp-hide";
+  ov.innerHTML='<div class="srp-box" role="dialog" aria-live="polite">'+
+    '<div class="srp-moon">🕌</div>'+
+    '<h3 class="srp-title" id="srpT1"></h3>'+
+    '<p class="srp-sub" id="srpT2"></p>'+
+    '<div class="srp-cd" id="srpT3"></div>'+
+    '<p class="srp-note" id="srpT4"></p>'+
+    '<div class="srp-btns"><button type="button" class="srp-b srp-b-main" id="srpResume">▶ استئناف بدري</button><button type="button" class="srp-b" id="srpMin">إخفاء</button></div>'+
+    '</div>';
+  document.body.appendChild(ov);
+  var pill=document.createElement("div");
+  pill.id="srpPill";pill.className="srp-pill srp-hide";
+  document.body.appendChild(pill);
+  el("srpMin").addEventListener("click",function(){minimize()});
+  el("srpResume").addEventListener("click",function(){endBreak()});
+  pill.addEventListener("click",function(){if(S.breakActive)showCard()});
+}
+function showCard(){
+  var ov=el("srpOv");
+  if(!ov)return;
+  ov.classList.remove("srp-hide");
+  el("srpPill").classList.add("srp-hide");
+  el("srpT1").textContent=S.preview?"معاينة استراحة الصلاة":("الغرفة استراحت لصلاة "+S.breakName);
+  el("srpT2").textContent="هنرجع الساعة "+fmtTime(S.breakUntil);
+  el("srpT4").textContent=S.pausedByMe?"مؤقتك متوقف دلوقتي، هنرجّعه لوحدنا أول ما الوقت يخلص":
+    (S.wasRunning?"المؤقت شغال، لو حبيت توقفه اضغط ⏸":"مفيش جلسة شغالة دلوقتي، استريح وارجع لنا");
+  el("srpResume").textContent=S.pausedByMe?"▶ استئناف بدري":"تمام";
+  updateCountdown();
+}
+function minimize(){
+  el("srpOv").classList.add("srp-hide");
+  var p=el("srpPill");
+  if(!p)return;
+  p.textContent="🕌 "+(S.preview?"معاينة":S.breakName)+"، راجعين "+fmtTime(S.breakUntil);
+  p.classList.remove("srp-hide");
+}
+function hideCard(){
+  if(el("srpOv"))el("srpOv").classList.add("srp-hide");
+  if(el("srpPill"))el("srpPill").classList.add("srp-hide");
+}
+function updateCountdown(){var c=el("srpT3");if(c)c.textContent=mmss(S.breakUntil-Date.now())}
+function flash(msg){
+  var p=el("srpPill");
+  if(!p)return;
+  p.textContent=msg;p.classList.remove("srp-hide");
+  setTimeout(function(){if(!S.breakActive)p.classList.add("srp-hide")},4000);
+}
+function renderInfo(){
+  var nx=el("srpNext"),tm=el("srpTimes"),sel=el("srpSel");
+  if(!nx)return;
+  if(sel)sel.value=S.mode==="geo"?"__geo":(S.city?S.city.id:"eg-cairo");
+  var sch=scheduleFor(new Date());
+  if(!sch||!sch.length){
+    nx.innerHTML=S.offline?"⚠️ مش قادر أجيب المواعيد، اتأكد من النت وافتح الصفحة تاني":"…";
+    tm.textContent="";return;
+  }
+  var now=Date.now(),next=null,cur=null,i;
+  for(i=0;i<sch.length;i++){if(sch[i].at>now){next=sch[i];break}}
+  for(i=0;i<sch.length;i++){if(now>=sch[i].at&&now<sch[i].at+sch[i].win)cur=sch[i]}
+  nx.innerHTML=next?('الجاي: <b>'+next.name+' '+fmtTime(next.at)+'</b>، باقي '+mmss(next.at-now)):'خلصت صلوات النهارده 🌙';
+  var names={f:"الفجر",d:"الظهر",a:"العصر",m:"المغرب",i:"العشاء"};
+  tm.innerHTML=sch.map(function(p){
+    var on=(cur&&cur.key===p.key)||(!cur&&next&&next.key===p.key);
+    var s='<i>'+names[p.key]+'</i> '+fmtTime(p.at);
+    return on?'<u>'+s+'</u>':s;
+  }).join(" · ");
+}
+
+/* ---------- الموقع ---------- */
+function askGeo(manual){
+  if(!navigator.geolocation){
+    if(manual&&el("srpNext"))el("srpNext").innerHTML="⚠️ المتصفح مش بيدعم تحديد الموقع، اختار محافظتك";
+    return;
+  }
+  var btn=el("srpGeo");
+  if(manual&&btn)btn.textContent="…";
+  var done=function(){if(btn)btn.textContent="📍 موقعي"};
+  navigator.geolocation.getCurrentPosition(function(pos){
+    done();useCoords(pos.coords.latitude,pos.coords.longitude);
+  },function(){
+    done();
+    if(manual&&el("srpNext"))el("srpNext").innerHTML="⚠️ مفيش إذن للموقع، اختار محافظتك من القائمة";
+  },{timeout:9000,maximumAge:600000});
+}
+function useCoords(lat,lon){
+  S.mode="geo";S.coords={lat:lat,lon:lon};S.label="موقعك الحالي";S.method=5;S.days={};
+  savePick();renderInfo();refresh();
+  fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=ar&lat="+lat+"&lon="+lon)
+    .then(function(r){return r.json()}).then(function(j){
+      var a=(j&&j.address)||{},cc=String(a.country_code||"").toLowerCase();
+      var nm=a.city||a.town||a.village||a.state||"";
+      if(nm)S.label=nm;
+      S.method=methodFor(cc);
+      savePick();renderInfo();refresh();
+    }).catch(function(){});
+}
+function savePick(){
+  set(K.pick,{mode:S.mode,coords:S.coords,city:S.city?S.city.id:null,label:S.label,method:S.method});
+}
+function saveOpt(){set(K.opt,{auto:opt.auto,chime:opt.chime,doneAt:S.doneAt})}
+
+/* ---------- التشغيل ---------- */
+var tickN=0;
+function loop(){
+  tickN++;
+  if(S.breakActive){
+    if(Date.now()>=S.breakUntil)endBreak();else updateCountdown();
+    return;
+  }
+  if(tickN%8===1)checkNow();
+  if(tickN%30===0){renderInfo();if(dayKeyIn(S.tz,new Date())!==S.fetched)refresh()}
+}
+function preview(){
+  var sch=scheduleFor(new Date()),nm="المغرب",now=Date.now();
+  for(var i=0;i<(sch||[]).length;i++){if(sch[i].at>now){nm=sch[i].name;break}}
+  startBreak({name:nm,at:now,win:20000},true);
+}
+function init(){
+  var p=get(K.pick,null);
+  if(p){S.mode=p.mode||"city";S.coords=p.coords||null;S.city=p.city?cityById(p.city):null;S.label=p.label||"";S.method=p.method||5}
+  if(!S.city&&S.mode!=="geo")S.city=cityById("eg-cairo");
+  var o=get(K.opt,null)||{};
+  opt.auto=o.auto!==false;opt.chime=o.chime!==false;S.doneAt=o.doneAt||0;
+  loadCache();
+  buildUI();
+  if(el("srpAuto"))el("srpAuto").checked=opt.auto;
+  ensureData();
+  if(!get(K.pick,null))askGeo(false);
+  setInterval(loop,1000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)loop()});
+  window.SR_PRAYER={preview:preview,refresh:refresh,state:S,open:showCard,schedule:scheduleFor};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
 </body>
 </html>
