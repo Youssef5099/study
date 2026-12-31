@@ -317,13 +317,13 @@ body{
     linear-gradient(rgba(0,143,166,.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0,143,166,.045) 1px, transparent 1px)!important;
   background-size:100% 100%,100% 100%,100% 100%,38px 38px,38px 38px!important;
-  background-attachment:fixed!important;
+  
 }
 
 /* شريط علوي هولوجرافي */
 header{
   background:linear-gradient(115deg, rgba(4,26,38,.92), rgba(0,95,118,.88), rgba(14,42,78,.90))!important;
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  
   border-bottom:1px solid rgba(0,224,240,.35)!important;
   box-shadow:0 8px 34px rgba(0,38,58,.24), 0 1px 0 rgba(0,224,240,.22)!important;
 }
@@ -341,7 +341,7 @@ header .logo{
 header .ghost{
   background:rgba(255,255,255,.07)!important;
   border:1px solid rgba(255,255,255,.22)!important;
-  backdrop-filter:blur(8px);
+  
   transition:all .18s ease!important;
 }
 header .ghost:hover{
@@ -355,15 +355,15 @@ header .ghost:hover{
 .card{
   position:relative;
   overflow:hidden;
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  background:linear-gradient(160deg, rgba(255,255,255,.82), rgba(240,250,253,.66))!important;
+  
+  background:linear-gradient(160deg, rgba(255,255,255,.94), rgba(242,250,254,.90))!important;
   border:1px solid rgba(0,168,192,.24)!important;
   border-radius:26px!important;
   box-shadow:
     0 14px 38px rgba(4,40,58,.09),
     inset 0 1px 0 rgba(255,255,255,.9),
     inset 0 -1px 0 rgba(0,168,192,.10)!important;
-  transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease!important;
+  transition:border-color .18s ease!important;
 }
 .card::before{
   content:"";position:absolute;inset-inline:18px;top:0;height:2px;border-radius:99px;
@@ -371,7 +371,6 @@ header .ghost:hover{
   opacity:.75;pointer-events:none;
 }
 .card:hover{
-  transform:translateY(-2px)!important;
   border-color:rgba(0,200,220,.48)!important;
   box-shadow:0 18px 44px rgba(4,40,58,.13), 0 0 24px rgba(0,200,220,.14), inset 0 1px 0 rgba(255,255,255,.95)!important;
 }
@@ -441,14 +440,14 @@ input:focus,select:focus,textarea:focus{
 /* شات الفناء وشمشون */
 #chat{
   background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(232,246,251,.50))!important;
-  backdrop-filter:blur(12px);
+  
   border:1px solid rgba(0,168,192,.24)!important;
   border-radius:20px!important;
   box-shadow:inset 0 2px 14px rgba(0,60,80,.06);
 }
 #chat .m{
   border-radius:18px!important;
-  backdrop-filter:blur(6px);
+  
   box-shadow:0 4px 12px rgba(0,40,60,.06)!important;
 }
 #chat .m.mine{
@@ -469,8 +468,8 @@ input:focus,select:focus,textarea:focus{
 
 /* شريط التنقل السفلي العائم (Dock) */
 main#app:not(.hide)~.bn{
-  background:rgba(255,255,255,.78)!important;
-  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  background:rgba(255,255,255,.95)!important;
+  
   border:1px solid rgba(0,185,208,.28)!important;
   box-shadow:0 14px 40px rgba(4,40,58,.20), 0 0 22px rgba(0,212,230,.12)!important;
 }
@@ -520,7 +519,7 @@ body.dark header{
   box-shadow:0 10px 36px rgba(0,0,0,.55), 0 1px 16px rgba(54,240,223,.16)!important;
 }
 body.dark .card{
-  background:linear-gradient(160deg, rgba(12,30,44,.82), rgba(7,19,28,.72))!important;
+  background:linear-gradient(160deg, rgba(12,30,44,.94), rgba(8,21,31,.92))!important;
   border:1px solid rgba(54,240,223,.22)!important;
   box-shadow:0 16px 42px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.07)!important;
 }
@@ -570,7 +569,7 @@ body.dark #chat .m.ai-msg{
   box-shadow:0 6px 22px rgba(54,240,223,.14)!important;
 }
 body.dark main#app:not(.hide)~.bn{
-  background:rgba(8,20,30,.84)!important;
+  background:rgba(8,22,33,.95)!important;
   border-color:rgba(54,240,223,.30)!important;
   box-shadow:0 14px 44px rgba(0,0,0,.62), 0 0 24px rgba(54,240,223,.12)!important;
 }
@@ -699,7 +698,7 @@ body.dark .sh-stat{background:rgba(54,240,223,.11);border-color:rgba(54,240,223,
       <div id="rpb" class="rpb hide"></div>
       <div class="sendw"><input id="pdfIn" type="file" accept="application/pdf" class="hide"><button id="pdfBtn" class="ghost" type="button" title="ابعت PDF لشمشون يلخصه">📄</button><input id="msg" maxlength="200" placeholder="اكتب رسالة…" autocomplete="off"><button id="send" class="btn">إرسال</button></div></section>
   </div>
-<div class="ver">نسخة 6.1 · شمشون + تصميم Holo-Glass المستقبلي</div>
+<div class="ver">نسخة 6.2 · شمشون + أداء خفيف مستقبلي</div>
 </main>
 <nav id="bn" class="bn"><button data-t="study">⏱<small>ذاكر</small></button><button data-t="room">🟢<small>الغرفة</small></button><button data-t="friends">👥<small>الأصحاب</small></button><button data-t="chat">💬<small>الدردشة</small><i id="bnu" class="hide"></i></button></nav>
 <div id="mini" class="hide"><b id="mc">00:00</b><button id="mp" class="btn red">إنهاء</button></div>
