@@ -1750,7 +1750,7 @@ function shamsounMaybeReply(key,ev){
   fetch(SHAMSOUN.workerUrl+"/api/chat",{
     method:"POST",
     headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({key:key,msg:{t:ev.t,n:ev.n,e:ev.e,i:ev.i,rp:ev.rp||null,ts:ev.ts}})
+    body:JSON.stringify({key:key,msg:{t:ev.t,n:ev.n,e:ev.e,i:ev.i,o:ev.o?1:0,rp:ev.rp||null,ts:ev.ts}})
   }).then(function(r){return r.json().catch(function(){return {}})}).then(function(d){
     if(!d)return;
     if(d.quotaExceeded){toast("⏳ "+String(d.message||"حصة شمشون المجانية لليوم خلصت"));return}
